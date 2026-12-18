@@ -15,13 +15,11 @@ import {
 
 interface AICommandCenterPortraitProps {
   active?: boolean;
-  imageUrl?: string;
   videoUrl?: string;
 }
 
 export const AICommandCenterPortrait: React.FC<AICommandCenterPortraitProps> = ({ 
   active = true, 
-  imageUrl, 
   videoUrl 
 }) => {
   const { t } = useLanguage();
@@ -403,11 +401,18 @@ export const AICommandCenterPortrait: React.FC<AICommandCenterPortraitProps> = (
                 className="w-full h-full object-cover transition-all duration-[800ms] brightness-[0.92] contrast-[1.04]"
               />
             ) : (
-              <img 
-                src={imageUrl || "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=1974&auto=format&fit=crop"} 
-                alt="Sankalp Suman" 
-                className="w-full h-full object-cover transition-all duration-[800ms] brightness-[0.88] contrast-[1.04]"
-              />
+              <div className="w-full h-full bg-[#030614] flex flex-col items-center justify-center relative overflow-hidden">
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(37,99,235,0.2)_0%,transparent_70%)]" />
+                <div className="relative z-10 flex flex-col items-center justify-center p-8 text-center space-y-4">
+                  <div className="w-24 h-24 rounded-2xl bg-blue-600/20 border border-blue-500/40 flex items-center justify-center shadow-[0_0_30px_rgba(59,130,246,0.3)] animate-pulse">
+                    <Cpu className="w-12 h-12 text-blue-400" />
+                  </div>
+                  <div className="space-y-1">
+                    <span className="text-xs font-mono font-bold uppercase tracking-[0.3em] text-cyan-400">AI Neural Core</span>
+                    <h4 className="text-lg font-black uppercase tracking-wider text-white">Autonomous SDET</h4>
+                  </div>
+                </div>
+              </div>
             )}
 
             {/* Custom interactive mouse cursor tracking radial highlight */}

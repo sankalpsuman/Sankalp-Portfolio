@@ -10,7 +10,7 @@ import { DeleteConfirmModal } from '../../components/admin/DeleteConfirmModal';
 import { motion, AnimatePresence } from 'motion/react';
 import { autoTranslateDocument } from '../../lib/translationUtils';
 
-import { ImageCropper } from '../../components/admin/ImageCropper';
+
 
 const aboutSchema = z.object({
   content: z.string().min(1, 'Content is required').max(2000),
@@ -18,7 +18,6 @@ const aboutSchema = z.object({
     label: z.string().min(1, 'Label is required'),
     value: z.string().min(1, 'Value is required')
   })).max(10),
-  imageUrl: z.string().optional().or(z.literal('')),
   videoUrl: z.string().optional().or(z.literal('')),
   translations: z.any().optional()
 });
@@ -28,8 +27,7 @@ type AboutData = z.infer<typeof aboutSchema>;
 export default function AboutEditor() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState<'image' | 'video' | null>(null);
-  const [tempImage, setTempImage] = useState<string | null>(null);
+  const [uploading, setUploading] = useState<'video' | null>(null);
   const [activeEditorLang, setActiveEditorLang] = useState<'en' | 'hi' | 'fr' | 'de'>('en');
   const [translating, setTranslating] = useState(false);
 
@@ -40,7 +38,6 @@ export default function AboutEditor() {
     }
   });
 
-  const imageUrl = watch('imageUrl');
   const videoUrl = watch('videoUrl');
   const contentVal = watch('content') || '';
   const translationsVal = (watch('translations') || {}) as any;
@@ -75,7 +72,6 @@ export default function AboutEditor() {
       if (data) {
         setValue('content', data.content);
         setValue('metrics', data.metrics || []);
-        setValue('imageUrl', data.imageUrl || '');
         setValue('videoUrl', data.videoUrl || '');
         setValue('translations', data.translations || {});
       }
@@ -84,40 +80,14 @@ export default function AboutEditor() {
     loadData();
   }, [setValue]);
 
-  const handleFileUpload = async (e: ChangeEvent<HTMLInputElement>, type: 'image' | 'video') => {
+  const handleFileUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (type === 'image') {
-      const reader = new FileReader();
-      reader.onload = () => {
-        setTempImage(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-      // Reset input so the same file can be selected again
-      e.target.value = '';
-      return;
-    }
-
     try {
-      setUploading(type);
+      setUploading('video');
       const url = await uploadToCloudinary(file);
       setValue('videoUrl', url);
-    } catch (error) {
-      alert(error instanceof Error ? error.message : 'Upload failed');
-    } finally {
-      setUploading(null);
-    }
-  };
-
-  const handleCropComplete = async (blob: Blob) => {
-    setTempImage(null);
-    const file = new File([blob], 'profile.jpg', { type: 'image/jpeg' });
-    
-    try {
-      setUploading('image');
-      const url = await uploadToCloudinary(file);
-      setValue('imageUrl', url);
     } catch (error) {
       alert(error instanceof Error ? error.message : 'Upload failed');
     } finally {
@@ -162,16 +132,7 @@ export default function AboutEditor() {
         title="Remove Metric"
         message="Are you sure you want to remove this metric? Changes will be permanent after saving."
       />
-      <AnimatePresence>
-        {tempImage && (
-          <ImageCropper 
-            imageSrc={tempImage}
-            onCropComplete={handleCropComplete}
-            onCancel={() => setTempImage(null)}
-            // aspect={1} removed for free-form cropping
-          />
-        )}
-      </AnimatePresence>
+
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
         <div className="bg-[#050816] border border-white/5 rounded-2xl overflow-hidden">
           <div className="p-6 border-b border-white/5 flex items-center justify-between bg-white/2">
@@ -195,87 +156,43 @@ export default function AboutEditor() {
 
           <div className="p-6 space-y-6">
             {/* Visual Assets */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Image Upload */}
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-300">Profile Image</label>
-                <div className="space-y-3">
-                  <div className="relative min-h-[200px] rounded-xl overflow-hidden bg-white/5 border border-white/10 group">
-                    {imageUrl ? (
-                      <img src={imageUrl} alt="Preview" className="w-full h-auto object-cover" />
-                    ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center text-gray-500">
-                        <ImageIcon className="w-8 h-8 mb-2" />
-                        <span className="text-xs">No image selected</span>
-                      </div>
-                    )}
-                    <label className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer">
-                      <input 
-                        type="file" 
-                        accept="image/*" 
-                        className="hidden" 
-                        onChange={(e) => handleFileUpload(e, 'image')}
-                        disabled={!!uploading}
-                      />
-                      <div className="text-center">
-                        {uploading === 'image' ? (
-                          <Loader2 className="w-6 h-6 animate-spin text-white mb-2" />
-                        ) : (
-                          <Plus className="w-6 h-6 text-white mb-2 mx-auto" />
-                        )}
-                        <span className="text-xs font-bold text-white uppercase tracking-wider">
-                          {uploading === 'image' ? 'Uploading...' : 'Upload Image'}
-                        </span>
-                      </div>
-                    </label>
-                  </div>
-                  <input
-                    {...register('imageUrl')}
-                    className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-gray-400 focus:border-blue-500 outline-none"
-                    placeholder="Or paste URL..."
-                  />
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-300">Intro Video (Optional)</label>
+              <div className="space-y-3">
+                <div className="relative min-h-[200px] rounded-xl overflow-hidden bg-white/5 border border-white/10 group">
+                  {videoUrl ? (
+                    <video src={videoUrl} className="w-full h-auto object-cover" controls />
+                  ) : (
+                    <div className="w-full h-full flex flex-col items-center justify-center text-gray-500">
+                      <Video className="w-8 h-8 mb-2" />
+                      <span className="text-xs">No video selected</span>
+                    </div>
+                  )}
+                  <label className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer">
+                    <input 
+                      type="file" 
+                      accept="video/*" 
+                      className="hidden" 
+                      onChange={handleFileUpload}
+                      disabled={!!uploading}
+                    />
+                    <div className="text-center">
+                      {uploading === 'video' ? (
+                        <Loader2 className="w-6 h-6 animate-spin text-white mb-2" />
+                      ) : (
+                        <Plus className="w-6 h-6 text-white mb-2 mx-auto" />
+                      )}
+                      <span className="text-xs font-bold text-white uppercase tracking-wider">
+                        {uploading === 'video' ? 'Uploading...' : 'Upload Video'}
+                      </span>
+                    </div>
+                  </label>
                 </div>
-              </div>
-
-              {/* Video Upload */}
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-300">Intro Video (Optional)</label>
-                <div className="space-y-3">
-                  <div className="relative min-h-[200px] rounded-xl overflow-hidden bg-white/5 border border-white/10 group">
-                    {videoUrl ? (
-                      <video src={videoUrl} className="w-full h-auto object-cover" controls />
-                    ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center text-gray-500">
-                        <Video className="w-8 h-8 mb-2" />
-                        <span className="text-xs">No video selected</span>
-                      </div>
-                    )}
-                    <label className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer">
-                      <input 
-                        type="file" 
-                        accept="video/*" 
-                        className="hidden" 
-                        onChange={(e) => handleFileUpload(e, 'video')}
-                        disabled={!!uploading}
-                      />
-                      <div className="text-center">
-                        {uploading === 'video' ? (
-                          <Loader2 className="w-6 h-6 animate-spin text-white mb-2" />
-                        ) : (
-                          <Plus className="w-6 h-6 text-white mb-2 mx-auto" />
-                        )}
-                        <span className="text-xs font-bold text-white uppercase tracking-wider">
-                          {uploading === 'video' ? 'Uploading...' : 'Upload Video'}
-                        </span>
-                      </div>
-                    </label>
-                  </div>
-                  <input
-                    {...register('videoUrl')}
-                    className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-gray-400 focus:border-blue-500 outline-none"
-                    placeholder="Or paste video URL..."
-                  />
-                </div>
+                <input
+                  {...register('videoUrl')}
+                  className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-gray-400 focus:border-blue-500 outline-none"
+                  placeholder="Or paste video URL..."
+                />
               </div>
             </div>
 

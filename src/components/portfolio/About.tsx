@@ -4,8 +4,8 @@ import { motion } from 'motion/react';
 import { getDocument, ABOUT_DOC } from '../../services/firestoreService';
 import { Zap, Award, Cpu, Sparkles, Target, Rocket } from 'lucide-react';
 import { useLanguage } from '../../hooks/useLanguage';
-import { AICommandCenterPortrait } from './AICommandCenterPortrait';
 import { cn } from '../../lib/utils';
+
 
 interface Metric {
   label: string;
@@ -15,7 +15,6 @@ interface Metric {
 interface AboutData {
   content: string;
   metrics: Metric[];
-  imageUrl?: string;
   videoUrl?: string;
 }
 
@@ -126,28 +125,7 @@ export default function About({ active = true }: { active?: boolean }) {
       <div className="absolute top-1/2 left-0 -translate-y-1/2 w-64 h-64 sm:w-[500px] sm:h-[500px] bg-blue-600/5 blur-[60px] sm:blur-[120px] rounded-full pointer-events-none transform-gpu translate-z-0 will-change-transform" />
       <div className="absolute bottom-0 right-0 w-48 h-48 sm:w-[400px] sm:h-[400px] bg-purple-600/5 blur-[50px] sm:blur-[100px] rounded-full pointer-events-none transform-gpu translate-z-0 will-change-transform" />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-16 items-center">
-        {/* Left: Interactive Visual */}
-        <motion.div
-           initial={{ opacity: 0, scale: 0.9 }}
-           whileInView={{ opacity: 1, scale: 1 }}
-           viewport={{ once: true }}
-           transition={{ duration: 1 }}
-           className="lg:col-span-5 relative"
-        >
-          <div className="relative z-10">
-            <AICommandCenterPortrait 
-              active={active} 
-              imageUrl={data?.imageUrl} 
-              videoUrl={data?.videoUrl} 
-            />
-          </div>
-          {/* Subtle reflection below */}
-          <div className="absolute -bottom-10 left-1/2 -translate-x-1/2 w-3/4 h-20 bg-gradient-to-t from-blue-500/10 to-transparent blur-2xl opacity-50" />
-        </motion.div>
-
-        {/* Right: Content & Metrics */}
-        <div className="lg:col-span-7 space-y-12">
+      <div className="max-w-4xl mx-auto space-y-12">
           <motion.div 
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -218,7 +196,6 @@ export default function About({ active = true }: { active?: boolean }) {
             </p>
           </motion.div>
         </div>
-      </div>
     </Section>
   );
 }
